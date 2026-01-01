@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartMaintain AI - Predictive Maintenance Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 1rem 2rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            backdrop-filter: blur(10px);
+        }
+
+        .header h1 {
+            color: #2c3e50;
+            font-size: 2rem;
+            font-weight: 700;
+        }
+
+        .header p {
+            color: #7f8c8d;
+            margin-top: 0.5rem;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 2rem auto;
+            padding: 0 1rem;
+        }
+
+        .controls {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .btn-primary {
+            background: #3498db;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #2980b9;
+            transform: translateY(-2px);
+        }
+
+        .btn-success {
+            background: #27ae60;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #229954;
+            transform: translateY(-2px);
+        }
+
+        .btn-warning {
+            background: #f39c12;
+            color: white;
+        }
+
+        .btn-warning:hover {
+            background: #e67e22;
+            transform: translateY(-2px);
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .card h3 {
+            color: #2c3e50;
+            margin-bottom: 1rem;
+            font-size: 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .status-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 1rem;
+        }
+
+        .status-item {
+            background: #f8f9fa;
+            padding: 1rem;
+            border-radius: 8px;
+            text-align: center;
+            border-left: 4px solid #3498db;
+        }
+
+        .status-item.critical {
+            border-left-color: #e74c3c;
+            background: #fdf2f2;
+        }
+
+        .status-item.warning {
+            border-left-color: #f39c12;
+            background: #fef9e7;
+        }
+
+        .status-item.good {
+            border-left-color: #27ae60;
+            background: #f0f9f4;
+        }
+
+        .status-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #2c3e50;
+        }
+
+        .status-label {
+            font-size: 0.875rem;
+            color: #7f8c8d;
+            margin-top: 0.25rem;
+        }
+
+        .alert-item {
+            background: #fff5f5;
+            border: 1px solid #fed7d7;
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .alert-item.critical {
+            background: #fef2f2;
+            border-color: #fecaca;
+        }
+
+        .alert-item.high {
+            background: #fef9e7;
+            border-color: #fde68a;
+        }
+
+        .alert-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.5rem;
+        }
+
+        .alert-title {
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .alert-severity {
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .alert-severity.critical {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .alert-severity.high {
+            background: #f39c12;
+            color: white;
+        }
+
+        .drone-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.75rem;
+            background: #f8f9fa;
+            border-radius: 8px;
+            margin-bottom: 0.5rem;
+        }
+
+        .drone-info {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .drone-id {
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .drone-status {
+            font-size: 0.875rem;
+            color: #7f8c8d;
+        }
+
+        .battery-indicator {
+            width: 60px;
+            height: 20px;
+            background: #ecf0f1;
+            border-radius: 10px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .battery-fill {
+            height: 100%;
+            border-radius: 10px;
+            transition: width 0.3s ease;
+        }
+
+        .battery-fill.high {
+            background: #27ae60;
+        }
+
+        .battery-fill.medium {
+            background: #f39c12;
+        }
+
+        .battery-fill.low {
+            background: #e74c3c;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-top: 1rem;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 2rem;
+            color: #7f8c8d;
+        }
+
+        .icon {
+            width: 20px;
+            height: 20px;
+            fill: currentColor;
+        }
+
+        @media (max-width: 768px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .controls {
+                flex-direction: column;
+            }
+            
+            .status-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🤖 SmartMaintain AI</h1>
+        <p>Intelligent Predictive Maintenance System - IoT + AI + Physical AI Integration</p>
+    </div>
+
+    <div class="container">
+        <div class="controls">
+            <button class="btn btn-primary" onclick="startSimulation()">🚀 Start IoT Simulation</button>
+            <button class="btn btn-success" onclick="trainAI()">🧠 Train AI Models</button>
+            <button class="btn btn-warning" onclick="refreshData()">🔄 Refresh Data</button>
+        </div>
+
+        <div class="grid">
+            <!-- Equipment Status Overview -->
+            <div class="card">
+                <h3>
+                    <svg class="icon" viewBox="0 0 24 24">
+                        <path d="M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2Z"/>
+                    </svg>
+                    Equipment Status
+                </h3>
+                <div class="status-grid" id="equipmentStatus">
+                    <div class="loading">Loading equipment data...</div>
+                </div>
+            </div>
+
+            <!-- AI Predictions -->
+            <div class="card">
+                <h3>
+                    <svg class="icon" viewBox="0 0 24 24">
+                        <path d="M9,2V8H11V11H5C3.89,11 3,11.89 3,13V16H5V22H11V16H13V22H19V16H21V13C21,11.89 20.11,11 19,11H13V8H15V2H9Z"/>
+                    </svg>
+                    AI Predictions
+                </h3>
+                <div id="predictions">
+                    <div class="loading">Training AI models...</div>
+                </div>
+            </div>
+
+            <!-- Maintenance Alerts -->
+            <div class="card">
+                <h3>
+                    <svg class="icon" viewBox="0 0 24 24">
+                        <path d="M13,14H11V10H13M13,18H11V16H13M1,21H23L12,2L1,21Z"/>
+                    </svg>
+                    Maintenance Alerts
+                </h3>
+                <div id="alerts">
+                    <div class="loading">Monitoring for alerts...</div>
+                </div>
+            </div>
+
+            <!-- Robotic Inspection System -->
+            <div class="card">
+                <h3>
+                    <svg class="icon" viewBox="0 0 24 24">
+                        <path d="M12,2L13.09,8.26L22,9L13.09,9.74L12,16L10.91,9.74L2,9L10.91,8.26L12,2Z"/>
+                    </svg>
+                    Drone Fleet Status
+                </h3>
+                <div id="droneStatus">
+                    <div class="loading">Loading drone data...</div>
+                </div>
+            </div>
+
+            <!-- Real-time Sensor Data Chart -->
+            <div class="card" style="grid-column: span 2;">
+                <h3>
+                    <svg class="icon" viewBox="0 0 24 24">
+                        <path d="M16,6L18.29,8.29L13.41,13.17L9.41,9.17L2,16.59L3.41,18L9.41,12L13.41,16L19.71,9.71L22,12V6H16Z"/>
+                    </svg>
+                    Real-time Sensor Data
+                </h3>
+                <div class="chart-container">
+                    <canvas id="sensorChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Maintenance Schedule -->
+            <div class="card">
+                <h3>
+                    <svg class="icon" viewBox="0 0 24 24">
+                        <path d="M19,3H18V1H16V3H8V1H6V3H5A2,2 0 0,0 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V5A2,2 0 0,0 19,3M19,19H5V8H19V19Z"/>
+                    </svg>
+                    Maintenance Schedule
+                </h3>
+                <div id="maintenanceSchedule">
+                    <div class="loading">Loading schedule...</div>
+                </div>
+            </div>
+
+            <!-- Inspection Queue -->
+            <div class="card">
+                <h3>
+                    <svg class="icon" viewBox="0 0 24 24">
+                        <path d="M14,2H6A2,2 0 0,0 4,4V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V8L14,2M18,20H6V4H13V9H18V20Z"/>
+                    </svg>
+                    Inspection Queue
+                </h3>
+                <div id="inspectionQueue">
+                    <div class="loading">Loading inspections...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let sensorChart;
+        let updateInterval;
+
+        // Initialize dashboard
+        $(document).ready(function() {
+            initializeChart();
+            refreshData();
+            
+            // Auto-refresh every 5 seconds
+            updateInterval = setInterval(refreshData, 5000);
+        });
+
+        function initializeChart() {
+            const ctx = document.getElementById('sensorChart').getContext('2d');
+            sensorChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [
+                        {
+                            label: 'Temperature (°C)',
+                            data: [],
+                            borderColor: '#e74c3c',
+                            backgroundColor: 'rgba(231, 76, 60, 0.1)',
+                            tension: 0.4
+                        },
+                        {
+                            label: 'Vibration (mm/s)',
+                            data: [],
+                            borderColor: '#3498db',
+                            backgroundColor: 'rgba(52, 152, 219, 0.1)',
+                            tension: 0.4
+                        },
+                        {
+                            label: 'Pressure (bar)',
+                            data: [],
+                            borderColor: '#27ae60',
+                            backgroundColor: 'rgba(39, 174, 96, 0.1)',
+                            tension: 0.4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'top'
+                        }
+                    }
+                }
+            });
+        }
+
+        function startSimulation() {
+            $.post('/api/start-simulation')
+                .done(function(response) {
+                    if (response.success) {
+                        alert('✅ IoT simulation started successfully!');
+                    } else {
+                        alert('❌ Failed to start simulation: ' + response.message);
+                    }
+                })
+                .fail(function() {
+                    alert('❌ Error starting simulation');
+                });
+        }
+
+        function trainAI() {
+            $.post('/api/train-ai')
+                .done(function(response) {
+                    if (response.success) {
+                        alert('🧠 AI models trained successfully!');
+                        refreshData();
+                    } else {
+                        alert('❌ Training failed: ' + response.message);
+                    }
+                })
+                .fail(function() {
+                    alert('❌ Error training AI models');
+                });
+        }
+
+        function refreshData() {
+            loadEquipmentStatus();
+            loadPredictions();
+            loadAlerts();
+            loadDroneStatus();
+            loadMaintenanceSchedule();
+            loadInspectionQueue();
+            loadSensorData();
+        }
+
+        function loadEquipmentStatus() {
+            $.get('/api/sensor-data')
+                .done(function(data) {
+                    const equipmentMap = {};
+                    
+                    data.forEach(reading => {
+                        if (!equipmentMap[reading.equipment_id]) {
+                            equipmentMap[reading.equipment_id] = [];
+                        }
+                        equipmentMap[reading.equipment_id].push(reading);
+                    });
+
+                    let html = '';
+                    Object.keys(equipmentMap).forEach(equipmentId => {
+                        const latest = equipmentMap[equipmentId][equipmentMap[equipmentId].length - 1];
+                        const status = getEquipmentStatus(latest);
+                        
+                        html += `
+                            <div class="status-item ${status.class}">
+                                <div class="status-value">${status.icon}</div>
+                                <div class="status-label">${equipmentId}</div>
+                                <div class="status-label">${status.text}</div>
+                            </div>
+                        `;
+                    });
+
+                    $('#equipmentStatus').html(html);
+                })
+                .fail(function() {
+                    $('#equipmentStatus').html('<div class="loading">Error loading equipment data</div>');
+                });
+        }
+
+        function getEquipmentStatus(reading) {
+            let issues = 0;
+            if (reading.temperature > 100) issues++;
+            if (reading.vibration > 2.0) issues++;
+            if (reading.pressure < 8) issues++;
+            if (reading.oil_level < 30) issues++;
+
+            if (issues >= 2) {
+                return { class: 'critical', icon: '🔴', text: 'Critical' };
+            } else if (issues === 1) {
+                return { class: 'warning', icon: '🟡', text: 'Warning' };
+            } else {
+                return { class: 'good', icon: '🟢', text: 'Good' };
+            }
+        }
+
+        function loadPredictions() {
+            $.get('/api/predictions')
+                .done(function(data) {
+                    let html = '';
+                    
+                    data.forEach(prediction => {
+                        const riskLevel = prediction.failure_probability > 0.7 ? 'critical' : 
+                                        prediction.failure_probability > 0.4 ? 'warning' : 'good';
+                        
+                        html += `
+                            <div class="status-item ${riskLevel}">
+                                <div class="status-value">${(prediction.failure_probability * 100).toFixed(1)}%</div>
+                                <div class="status-label">${prediction.equipment_id}</div>
+                                <div class="status-label">Failure Risk</div>
+                            </div>
+                        `;
+                    });
+
+                    $('#predictions').html(html);
+                })
+                .fail(function() {
+                    $('#predictions').html('<div class="loading">Error loading predictions</div>');
+                });
+        }
+
+        function loadAlerts() {
+            $.get('/api/alerts')
+                .done(function(data) {
+                    let html = '';
+                    
+                    if (data.length === 0) {
+                        html = '<div class="loading">No active alerts</div>';
+                    } else {
+                        data.forEach(alert => {
+                            html += `
+                                <div class="alert-item ${alert.severity}">
+                                    <div class="alert-header">
+                                        <div class="alert-title">${alert.equipment_id}</div>
+                                        <div class="alert-severity ${alert.severity}">${alert.severity}</div>
+                                    </div>
+                                    <div>${alert.alert_type}</div>
+                                    <div style="font-size: 0.875rem; color: #7f8c8d; margin-top: 0.5rem;">
+                                        ${alert.recommended_action}
+                                    </div>
+                                </div>
+                            `;
+                        });
+                    }
+
+                    $('#alerts').html(html);
+                })
+                .fail(function() {
+                    $('#alerts').html('<div class="loading">Error loading alerts</div>');
+                });
+        }
+
+        function loadDroneStatus() {
+            $.get('/api/drone-status')
+                .done(function(data) {
+                    let html = '';
+                    
+                    Object.keys(data).forEach(droneId => {
+                        const drone = data[droneId];
+                        const batteryClass = drone.battery > 60 ? 'high' : drone.battery > 30 ? 'medium' : 'low';
+                        
+                        html += `
+                            <div class="drone-item">
+                                <div class="drone-info">
+                                    <div class="drone-id">${droneId}</div>
+                                    <div class="drone-status">${drone.status} - ${drone.location}</div>
+                                </div>
+                                <div class="battery-indicator">
+                                    <div class="battery-fill ${batteryClass}" style="width: ${drone.battery}%"></div>
+                                </div>
+                            </div>
+                        `;
+                    });
+
+                    $('#droneStatus').html(html);
+                })
+                .fail(function() {
+                    $('#droneStatus').html('<div class="loading">Error loading drone data</div>');
+                });
+        }
+
+        function loadMaintenanceSchedule() {
+            $.get('/api/maintenance-schedule')
+                .done(function(data) {
+                    let html = '';
+                    
+                    if (data.length === 0) {
+                        html = '<div class="loading">No scheduled maintenance</div>';
+                    } else {
+                        data.slice(0, 5).forEach(task => {
+                            const scheduledTime = new Date(task.scheduled_time).toLocaleString();
+                            html += `
+                                <div class="alert-item">
+                                    <div class="alert-header">
+                                        <div class="alert-title">${task.equipment_id}</div>
+                                        <div class="alert-severity ${task.priority}">${task.priority}</div>
+                                    </div>
+                                    <div>${task.maintenance_type}</div>
+                                    <div style="font-size: 0.875rem; color: #7f8c8d;">
+                                        Scheduled: ${scheduledTime}
+                                    </div>
+                                </div>
+                            `;
+                        });
+                    }
+
+                    $('#maintenanceSchedule').html(html);
+                })
+                .fail(function() {
+                    $('#maintenanceSchedule').html('<div class="loading">Error loading schedule</div>');
+                });
+        }
+
+        function loadInspectionQueue() {
+            $.get('/api/inspection-queue')
+                .done(function(data) {
+                    let html = '';
+                    
+                    if (data.length === 0) {
+                        html = '<div class="loading">No pending inspections</div>';
+                    } else {
+                        data.slice(0, 5).forEach(task => {
+                            const scheduledTime = new Date(task.scheduled_time).toLocaleString();
+                            html += `
+                                <div class="alert-item">
+                                    <div class="alert-header">
+                                        <div class="alert-title">${task.equipment_id}</div>
+                                        <div class="alert-severity ${task.priority}">${task.status}</div>
+                                    </div>
+                                    <div>Drone: ${task.drone_id}</div>
+                                    <div style="font-size: 0.875rem; color: #7f8c8d;">
+                                        Scheduled: ${scheduledTime}
+                                    </div>
+                                </div>
+                            `;
+                        });
+                    }
+
+                    $('#inspectionQueue').html(html);
+                })
+                .fail(function() {
+                    $('#inspectionQueue').html('<div class="loading">Error loading inspections</div>');
+                });
+        }
+
+        function loadSensorData() {
+            $.get('/api/sensor-data')
+                .done(function(data) {
+                    if (data.length === 0) return;
+
+                    // Group by equipment and get latest 10 readings
+                    const equipmentData = {};
+                    data.forEach(reading => {
+                        if (!equipmentData[reading.equipment_id]) {
+                            equipmentData[reading.equipment_id] = [];
+                        }
+                        equipmentData[reading.equipment_id].push(reading);
+                    });
+
+                    // Use data from first equipment for chart
+                    const firstEquipment = Object.keys(equipmentData)[0];
+                    const readings = equipmentData[firstEquipment].slice(-10);
+
+                    const labels = readings.map(r => new Date(r.timestamp).toLocaleTimeString());
+                    const temperatures = readings.map(r => r.temperature);
+                    const vibrations = readings.map(r => r.vibration);
+                    const pressures = readings.map(r => r.pressure);
+
+                    sensorChart.data.labels = labels;
+                    sensorChart.data.datasets[0].data = temperatures;
+                    sensorChart.data.datasets[1].data = vibrations;
+                    sensorChart.data.datasets[2].data = pressures;
+                    sensorChart.update('none');
+                })
+                .fail(function() {
+                    console.error('Error loading sensor data for chart');
+                });
+        }
+    </script>
+</body>
+</html>
